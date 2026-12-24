@@ -152,6 +152,10 @@
     .snapshot{grid-template-columns:repeat(2,1fr)}
   }
   @media (max-width:620px){
+    .tick{font-size:17px}
+    .pt-label{font-size:15px}
+  }
+  @media (max-width:620px){
     body{font-size:16px}
     header.masthead{padding:38px 0 26px}
     section{padding:34px 0}
@@ -723,13 +727,17 @@ function renderChart(svgEl, res, mode){
     svg.appendChild(mk("line", {x1:padL, x2:W-padR, y1:y0, y2:y0, class:"axis"}));
   }
 
+  const narrow = window.innerWidth < 620;
   years.forEach((y, i) => {
     const v = mode === "revenue" ? y.revenue : y.profit;
     const cx = padL + band * i + band/2;
-    // year label
-    const lab = mk("text", {x:cx, y:H-12, "text-anchor":"middle", class:"tick"});
-    lab.textContent = y.fy.slice(2);
-    svg.appendChild(lab);
+    // year label: every year on a laptop, every other year on a phone, where
+    // nine labels across 350px would collide
+    if(!narrow || i % 2 === 0){
+      const lab = mk("text", {x:cx, y:H-10, "text-anchor":"middle", class:"tick"});
+      lab.textContent = narrow ? y.fy.slice(-2) : y.fy.slice(2);
+      svg.appendChild(lab);
+    }
 
     if(v === null || !isFinite(v)){
       const g = mk("line", {x1:cx, x2:cx, y1:padT+10, y2:padT+innerH-6, class:"gap-mark"});
@@ -758,7 +766,9 @@ function renderChart(svgEl, res, mode){
   });
 }
 
+let currentRaw = EXAMPLE;
 function renderAll(raw){
+  currentRaw = raw;
   const res = analyse(raw);
   renderLede(res);
   renderStats(res);
@@ -857,6 +867,12 @@ $("reset-btn").addEventListener("click", () => {
 /* first paint */
 $("json-input").value = JSON.stringify(EXAMPLE, null, 2);
 renderAll(EXAMPLE);
+
+/* redraw on resize, so the phone labels and the laptop labels each stay readable */
+window.addEventListener("resize", () => {
+  clearTimeout(window.__rz);
+  window.__rz = setTimeout(() => renderAll(currentRaw), 150);
+});
 </script>
 </body>
 </html>
