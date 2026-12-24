@@ -672,13 +672,28 @@ function renderProblems(res){
   ).join("");
 }
 
+/* every year between the first and the last accounts, with the gaps kept as
+   empty slots so a missing filing is visible as a gap rather than closed up */
+function fullYears(res){
+  if(!res.years.length) return [];
+  const byFy = new Map(res.years.map(y => [y.fy, y]));
+  const start = Number(res.years[0].fy.slice(0,4));
+  const end = Number(res.years[res.years.length-1].fy.slice(0,4));
+  const out = [];
+  for(let y = start; y <= end; y++){
+    const fy = y + "-" + String((y+1)%100).padStart(2,"0");
+    out.push(byFy.get(fy) || {fy, revenue:null, profit:null, missing:true, flag:null});
+  }
+  return out;
+}
+
 function renderChart(svgEl, res, mode){
   const svg = $(svgEl);
   svg.innerHTML = "";
   if(res.empty) return;
   const W = 760, H = 240, padL = 54, padR = 12, padT = 18, padB = 34;
   const innerW = W - padL - padR, innerH = H - padT - padB;
-  const years = res.years;
+  const years = fullYears(res);
   if(!years.length) return;
 
   const values = years.map(y => mode === "revenue" ? y.revenue : y.profit).filter(v => v !== null && isFinite(v));
